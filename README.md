@@ -1,71 +1,64 @@
 # Trilium Nova
 
-Trilium Nova is a modern Android client prototype for
-[TriliumNext/Trilium](https://github.com/TriliumNext/Trilium). It uses the
-Trilium ETAPI for an online-first workflow with a small local cache for recent
-notes.
+[English](README.en.md)
 
-## Features
+Trilium Nova 是一个面向
+[TriliumNext/Trilium](https://github.com/TriliumNext/Trilium)
+的现代 Android 客户端原型。它基于 Trilium ETAPI 工作，采用“在线优先 + 最近内容本地缓存”的方式，目标是提供更符合现代移动端审美和交互习惯的 Trilium 使用体验。
 
-- Connect with an ETAPI token or Trilium password login, including optional 2FA
-  code entry.
-- Browse the note tree with lazy-loaded children.
-- Search notes through ETAPI.
-- Open today's calendar note.
-- Read notes in a hardened WebView and edit text notes with an inline editor.
-- Create child notes and delete notes.
-- Cache recently opened notes locally.
-- Material 3 UI with light/dark theme support and Chinese/English language
-  options.
+## 功能特性
 
-## Tech Stack
+- 支持使用 ETAPI token 连接，也支持 Trilium 密码登录，并可输入可选 2FA 验证码。
+- 浏览笔记树，按需懒加载子笔记。
+- 通过 ETAPI 搜索笔记。
+- 打开当天日历笔记。
+- 使用加固后的 WebView 阅读笔记，并支持文本笔记内联编辑。
+- 新建子笔记和删除笔记。
+- 本地缓存最近打开的笔记。
+- Material 3 界面，支持浅色/深色主题和中文/英文语言选项。
+
+## 技术栈
 
 - Kotlin
-- Jetpack Compose and Material 3
+- Jetpack Compose 和 Material 3
 - Room
 - DataStore
 - OkHttp
 - kotlinx.serialization
-- Android Keystore for ETAPI token encryption
+- Android Keystore，用于 ETAPI token 加密存储
 
-## Requirements
+## 环境要求
 
 - Android Studio
-- JDK 21, or the JBR bundled with Android Studio
-- Android SDK with API 36+
-- A running Trilium server with ETAPI enabled
+- JDK 21，或 Android Studio 自带的 JBR
+- Android SDK API 36+
+- 已启用 ETAPI 的 Trilium 服务端
 
-## Build
+## 构建
 
 ```powershell
 .\gradlew.bat :app:assembleDebug
 ```
 
-Run checks:
+运行检查：
 
 ```powershell
 .\gradlew.bat :app:lintDebug :app:testDebugUnitTest
 ```
 
-Install a debug build on a connected device:
+安装 debug 包到已连接设备：
 
 ```powershell
 adb install -r app\build\outputs\apk\debug\app-debug.apk
 ```
 
-## Security Notes
+## 安全说明
 
-- ETAPI tokens are not hardcoded. They are entered by the user and stored using
-  Android Keystore encryption.
-- The release/main network security config blocks cleartext HTTP by default.
-  The debug source set allows cleartext HTTP for local development.
-- Signing out clears saved credentials, recent note cache, search history, and
-  expanded tree state on the device.
-- Android backup is disabled and backup rules exclude local databases and
-  preferences.
+- ETAPI token 不会硬编码进源码。token 由用户输入，并使用 Android Keystore 加密保存。
+- release/main 网络安全配置默认禁止明文 HTTP；debug 源集允许明文 HTTP，方便本地开发测试。
+- 退出登录会清除本机保存的连接凭据、最近笔记缓存、搜索历史和笔记树展开状态。
+- Android 备份已禁用，备份规则也排除了本地数据库和偏好设置。
 
-## Status
+## 当前状态
 
-This is an early working client. It focuses on the main ETAPI workflow rather
-than Trilium's full sync protocol. Protected notes and complex note types are
-read-only or unsupported for editing in this version.
+这是一个早期可用版本，重点覆盖核心 ETAPI 工作流，而不是实现 Trilium 的完整同步协议。受保护笔记和复杂笔记类型在当前版本中只读，或暂不支持编辑。
