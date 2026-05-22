@@ -1,0 +1,117 @@
+name: Android Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: Release version name, for example 0.1.0
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build and publish release
+    runs-on: ubuntu-latest
+    env:
+      SIGNING_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      SIGNING_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      SIGNING_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      SIGNING_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: sdkmanager "platforms;android-36.1" "build-tools;36.1.0" "platform-tools"
+
+      - name: Make Gradle executable
+        run: chmod +x ./gradlew
+
+      - name: Resolve version
+        shell: bash
+        run: |
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            version="${GITHUB_REF_NAME#v}"
+            tag="${GITHUB_REF_NAME}"
+          else
+            version="${{ inputs.version_name }}"
+            tag="v${version}"
+          fi
+          echo "VERSION_NAME=${version}" >> "${GITHUB_ENV}"
+          echo "VERSION_CODE=${GITHUB_RUN_NUMBER}" >> "${GITHUB_ENV}"
+          echo "RELEASE_TAG=${tag}" >> "${GITHUB_ENV}"
+
+      - name: Resolve signing mode
+        shell: bash
+        run: |
+          if [[ -n "${SIGNING_KEYSTORE_BASE64}" && -n "${SIGNING_KEYSTORE_PASSWORD}" && -n "${SIGNING_KEY_ALIAS}" && -n "${SIGNING_KEY_PASSWORD}" ]]; then
+            echo "HAS_RELEASE_SIGNING=true" >> "${GITHUB_ENV}"
+          else
+            echo "HAS_RELEASE_SIGNING=false" >> "${GITHUB_ENV}"
+          fi
+
+      - name: Decode signing key
+        if: ${{ env.HAS_RELEASE_SIGNING == 'true' }}
+        shell: bash
+        run: |
+          echo "${SIGNING_KEYSTORE_BASE64}" | base64 --decode > "${RUNNER_TEMP}/release.keystore"
+          echo "ANDROID_KEYSTORE_FILE=${RUNNER_TEMP}/release.keystore" >> "${GITHUB_ENV}"
+          echo "ANDROID_KEYSTORE_PASSWORD=${SIGNING_KEYSTORE_PASSWORD}" >> "${GITHUB_ENV}"
+          echo "ANDROID_KEY_ALIAS=${SIGNING_KEY_ALIAS}" >> "${GITHUB_ENV}"
+          echo "ANDROID_KEY_PASSWORD=${SIGNING_KEY_PASSWORD}" >> "${GITHUB_ENV}"
+
+      - name: Build signed release APK
+        if: ${{ env.HAS_RELEASE_SIGNING == 'true' }}
+        run: ./gradlew :app:assembleRelease
+
+      - name: Build debug APK fallback
+        if: ${{ env.HAS_RELEASE_SIGNING != 'true' }}
+        run: ./gradlew :app:assembleDebug
+
+      - name: Rename APK
+        shell: bash
+        run: |
+          mkdir -p release
+          if [[ "${HAS_RELEASE_SIGNING}" == "true" ]]; then
+            apk="$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' | head -n 1)"
+            suffix="release"
+          else
+            apk="app/build/outputs/apk/debug/app-debug.apk"
+            suffix="debug"
+          fi
+          if [[ ! -f "${apk}" ]]; then
+            echo "No APK found at ${apk}" >&2
+            exit 1
+          fi
+          cp "${apk}" "release/trilium-nova-${VERSION_NAME}-${suffix}.apk"
+
+      - name: Upload release APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: trilium-nova-release
+          path: release/*.apk
+
+      - name: Create GitHub release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${RELEASE_TAG}" release/*.apk \
+            --title "Trilium Nova ${VERSION_NAME}" \
+            --notes "Automated Android APK build for Trilium Nova ${VERSION_NAME}."

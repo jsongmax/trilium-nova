@@ -52,6 +52,35 @@ Trilium Nova 是一个面向
 adb install -r app\build\outputs\apk\debug\app-debug.apk
 ```
 
+## GitHub Actions 自动发布
+
+仓库包含两条 GitHub Actions 工作流：
+
+- `Android CI`：在 push 到 `main` 或提交 PR 时运行 debug 构建、lint 和单元测试，并上传 debug APK artifact。
+- `Android Release`：推送 `v*` tag 或手动运行 workflow 时构建 release APK，创建 GitHub Release 并上传 APK。
+
+发布一个新版本：
+
+```powershell
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+APK 签名是可选的。若配置了签名 secrets，Release 会上传签名后的 release APK；若未配置，Release 会上传可安装的 debug APK，适合早期测试分发。
+
+若需要正式签名包，请在 GitHub 仓库的 `Settings -> Secrets and variables -> Actions` 中配置：
+
+- `ANDROID_KEYSTORE_BASE64`
+- `ANDROID_KEYSTORE_PASSWORD`
+- `ANDROID_KEY_ALIAS`
+- `ANDROID_KEY_PASSWORD`
+
+生成 `ANDROID_KEYSTORE_BASE64` 的 PowerShell 示例：
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("release.keystore")) | Set-Content keystore.base64
+```
+
 ## 安全说明
 
 - ETAPI token 不会硬编码进源码。token 由用户输入，并使用 Android Keystore 加密保存。

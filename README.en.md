@@ -55,6 +55,40 @@ Install a debug build on a connected device:
 adb install -r app\build\outputs\apk\debug\app-debug.apk
 ```
 
+## GitHub Actions Releases
+
+The repository includes two GitHub Actions workflows:
+
+- `Android CI`: runs debug build, lint, and unit tests on pushes to `main` and
+  pull requests, then uploads the debug APK artifact.
+- `Android Release`: builds a release APK, creates a GitHub Release, and uploads
+  the APK when a `v*` tag is pushed or the workflow is triggered manually.
+
+Publish a new version:
+
+```powershell
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+APK signing is optional. If signing secrets are configured, the Release workflow
+uploads a signed release APK. If not, it uploads an installable debug APK for
+early testing.
+
+To publish production-signed APKs, configure these repository secrets in
+`Settings -> Secrets and variables -> Actions`:
+
+- `ANDROID_KEYSTORE_BASE64`
+- `ANDROID_KEYSTORE_PASSWORD`
+- `ANDROID_KEY_ALIAS`
+- `ANDROID_KEY_PASSWORD`
+
+PowerShell example for generating `ANDROID_KEYSTORE_BASE64`:
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("release.keystore")) | Set-Content keystore.base64
+```
+
 ## Security Notes
 
 - ETAPI tokens are not hardcoded. They are entered by the user and stored using
